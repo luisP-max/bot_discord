@@ -5,6 +5,7 @@ A lightweight, low-latency Discord music bot built with Node.js, `discord.js`, a
 ## Features
 
 - **YouTube Playback:** Streams single tracks, playlists, mixes, and search queries via `discord-player-youtubei`.
+- **Paginated Queue & Mix Support:** Browse the active queue in pages of 10 tracks, view the active mix/playlist title, and remove specific tracks by position.
 - **Low-Latency Audio Pipeline:** Bypasses software DSP filters (equalizer, volume transformer, compressor, resampler) and uses native Opus (`@discordjs/opus`) for clean, uncolored audio output.
 - **Built-in Diagnostics:** Real-time monitoring of Discord API latency, voice server UDP ping, and Node.js Event Loop delay (`p99`).
 - **Automatic Cleanup:** Leaves the voice channel automatically after 30 seconds of inactivity or when the queue finishes.
@@ -45,22 +46,12 @@ node index.js
 
 ### Available Commands
 
-| Command | Alias | Description |
+| Command | Aliases | Description |
 | :--- | :--- | :--- |
 | `!play <query or URL>` | `!p` | Plays a song, playlist, or YouTube Mix in your current voice channel |
 | `!skip` | `!s` | Skips the currently playing track |
 | `!pause` | — | Pauses or resumes the current playback |
-| `!queue` | `!q` | Displays the current track and up to 10 upcoming tracks |
+| `!queue [page]` | `!q`, `!list`, `!mix` | Displays the active mix title and the queue in pages of 10 tracks |
+| `!remove <number>` | `!rm` | Removes a queued track by its position number in `!queue` |
 | `!stop` | — | Stops playback, clears the queue, and leaves the voice channel |
 | `!ping` | — | Displays API latency, voice server UDP ping, and Node.js event loop lag (`p99`) |
-
-## Project Structure
-
-```text
-bot_discord/
-├── .env               # Environment variables (ignored by Git)
-├── .gitignore         # Git ignore rules
-├── index.js           # Bot entry point, player setup, and command handlers
-├── package.json       # Project metadata and dependencies
-└── README.md          # Project documentation
-```
