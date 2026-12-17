@@ -40,16 +40,16 @@ player.events.on('playerStart', (queue, track) => {
 });
 
 player.events.on('audioTrackAdd', (queue, track) => {
-    if (queue.isPlaying()) notify(queue, `✅ Añadida a la cola: **${track.title}**`);
+    if (queue.isPlaying()) notify(queue, ` Añadida a la cola: **${track.title}**`);
 });
 
 player.events.on('audioTracksAdd', (queue, tracks) => {
-    notify(queue, `📚 Playlist/mix añadida: **${tracks.length} canciones**.`);
+    notify(queue, ` Playlist/mix añadida: **${tracks.length} canciones**.`);
 });
 
 player.events.on('playerError', (queue, error) => {
     console.error('[Player Error]:', error);
-    notify(queue, '⚠️ Hubo un error al reproducir esta canción.');
+    notify(queue, ' Hubo un error al reproducir esta canción.');
 });
 
 player.events.on('error', (queue, error) => {
@@ -65,10 +65,10 @@ if (process.env.DEBUG_PLAYER) {
 const commands = {
     async play(message, args) {
         const channel = message.member.voice.channel;
-        if (!channel) return message.reply('❌ Primero entra a un canal de voz.');
+        if (!channel) return message.reply(' Primero entra a un canal de voz.');
 
         const query = args.join(' ');
-        if (!query) return message.reply('❌ Escribe el nombre de una canción o una URL de YouTube.');
+        if (!query) return message.reply(' Escribe el nombre de una canción o una URL de YouTube.');
 
         try {
             await player.play(channel, query, {
@@ -85,28 +85,28 @@ const commands = {
             });
         } catch (error) {
             console.error(error);
-            return message.reply(`❌ No pude reproducir eso: ${error.message}`);
+            return message.reply(` No pude reproducir eso: ${error.message}`);
         }
     },
 
     skip(message) {
         const queue = player.nodes.get(message.guild.id);
-        if (!queue?.isPlaying()) return message.reply('❌ No hay música sonando.');
+        if (!queue?.isPlaying()) return message.reply(' No hay música sonando.');
         queue.node.skip();
-        return message.reply('⏭️ Canción saltada.');
+        return message.reply(' Canción saltada.');
     },
 
     pause(message) {
         const queue = player.nodes.get(message.guild.id);
-        if (!queue?.isPlaying()) return message.reply('❌ No hay música sonando.');
+        if (!queue?.isPlaying()) return message.reply(' No hay música sonando.');
         const paused = queue.node.isPaused();
         queue.node.setPaused(!paused);
-        return message.reply(paused ? '▶️ Reanudado.' : '⏸️ En pausa.');
+        return message.reply(paused ? ' Reanudado.' : ' En pausa.');
     },
 
     queue(message) {
         const queue = player.nodes.get(message.guild.id);
-        if (!queue?.currentTrack) return message.reply('❌ La cola está vacía.');
+        if (!queue?.currentTrack) return message.reply(' La cola está vacía.');
         const upcoming = queue.tracks.toArray().slice(0, 10)
             .map((track, i) => `${i + 1}. **${track.title.slice(0, 100)}** (\`${track.duration}\`)`)
             .join('\n');
@@ -119,9 +119,9 @@ const commands = {
 
     stop(message) {
         const queue = player.nodes.get(message.guild.id);
-        if (!queue) return message.reply('❌ No hay nada sonando.');
+        if (!queue) return message.reply(' No hay nada sonando.');
         queue.delete();
-        return message.reply('⏹️ Música detenida.');
+        return message.reply(' Música detenida.');
     },
 
     ping(message) {
@@ -130,7 +130,7 @@ const commands = {
         loopDelay.reset();
 
         return message.reply(
-            `🏓 **Diagnóstico:**\n` +
+            ` **Diagnóstico:**\n` +
             `• Latencia API: \`${client.ws.ping}ms\`\n` +
             `• Ping de voz: \`${typeof voicePing === 'number' && voicePing >= 0 ? `${voicePing}ms` : 'sin conexión'}\`\n` +
             `• Retraso de Node (p99): \`${lag}ms\``
@@ -156,7 +156,7 @@ client.on('messageCreate', async (message) => {
 });
 
 client.once('clientReady', () => {
-    console.log(`✅ Bot conectado como ${client.user.tag}`);
+    console.log(` Bot conectado como ${client.user.tag}`);
 });
 
 async function main() {
