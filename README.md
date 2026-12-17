@@ -55,3 +55,4 @@ node index.js
 | `!remove <number>` | `!rm` | Removes a queued track by its position number in `!queue` |
 | `!stop` | — | Stops playback, clears the queue, and leaves the voice channel |
 | `!ping` | — | Displays API latency, voice server UDP ping, and Node.js event loop lag (`p99`) |
+| `!help` | `!h` | Displays the list of available commands |
