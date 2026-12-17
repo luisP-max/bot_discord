@@ -29,5 +29,8 @@
     "googlevideo": "^5.2.0",
     "simple-ytdl-core": "^1.2.4",
     "youtubei.js": "^18.3.0"
+  },
+  "allowScripts": {
+    "@discordjs/opus@0.11.0": true
   }
 }
