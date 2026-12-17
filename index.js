@@ -5,6 +5,7 @@ const { Player } = require('discord-player');
 const { YoutubeExtractor } = require('discord-player-youtubei');
 
 const PREFIX = '!';
+const PAGE_SIZE = 10;
 
 const loopDelay = monitorEventLoopDelay({ resolution: 20 });
 loopDelay.enable();
@@ -32,7 +33,7 @@ const AUDIO_OPTIONS = {
 };
 
 function notify(queue, text) {
-    queue.metadata.channel.send(text).catch((error) => console.error(`[Message Error]: ${error.message}`));
+    queue.metadata.channel.send(text).catch((error) => console.error(`[Message]: ${error.message}`));
 }
 
 player.events.on('playerStart', (queue, track) => {
@@ -56,7 +57,7 @@ player.events.on('error', (queue, error) => {
     console.error('[Queue Error]:', error);
 });
 
-// Set DEBUG_PLAYER=1 in your .env file to inspect internal player logs
+// Set DEBUG_PLAYER=1 in your .env to see what happens under the hood
 if (process.env.DEBUG_PLAYER) {
     player.on('debug', (msg) => console.log(`[Player] ${msg}`));
     player.events.on('debug', (queue, msg) => console.log(`[Queue] ${msg}`));
@@ -65,10 +66,10 @@ if (process.env.DEBUG_PLAYER) {
 const commands = {
     async play(message, args) {
         const channel = message.member.voice.channel;
-        if (!channel) return message.reply('You must join a voice channel first.');
+        if (!channel) return message.reply('Join a voice channel first.');
 
         const query = args.join(' ');
-        if (!query) return message.reply('Please provide a song name or a YouTube URL.');
+        if (!query) return message.reply('Enter a song name or a YouTube URL.');
 
         try {
             await player.play(channel, query, {
@@ -85,43 +86,73 @@ const commands = {
             });
         } catch (error) {
             console.error(error);
-            return message.reply(`Could not play that track: ${error.message}`);
+            return message.reply(`Could not play that: ${error.message}`);
         }
     },
 
     skip(message) {
         const queue = player.nodes.get(message.guild.id);
-        if (!queue?.isPlaying()) return message.reply('There is no music currently playing.');
+        if (!queue?.isPlaying()) return message.reply('No music is currently playing.');
         queue.node.skip();
-        return message.reply('Skipped current track.');
+        return message.reply('Track skipped.');
     },
 
     pause(message) {
         const queue = player.nodes.get(message.guild.id);
-        if (!queue?.isPlaying()) return message.reply('There is no music currently playing.');
+        if (!queue?.isPlaying()) return message.reply('No music is currently playing.');
         const paused = queue.node.isPaused();
         queue.node.setPaused(!paused);
-        return message.reply(paused ? 'Resumed playback.' : 'Paused playback.');
+        return message.reply(paused ? 'Resumed.' : 'Paused.');
     },
 
-    queue(message) {
+    queue(message, args) {
         const queue = player.nodes.get(message.guild.id);
-        if (!queue?.currentTrack) return message.reply('The queue is currently empty.');
-        const upcoming = queue.tracks.toArray().slice(0, 10)
-            .map((track, i) => `${i + 1}. **${track.title.slice(0, 100)}** (\`${track.duration}\`)`)
-            .join('\n');
+        if (!queue?.currentTrack) return message.reply('The queue is empty.');
 
+        const tracks = [queue.currentTrack, ...queue.tracks.toArray()];
+        const pages = Math.ceil(tracks.length / PAGE_SIZE);
+        const page = Math.min(Math.max(parseInt(args[0], 10) || 1, 1), pages);
+        const start = (page - 1) * PAGE_SIZE;
+
+        const lines = tracks.slice(start, start + PAGE_SIZE).map((track, i) => {
+            const position = start + i + 1;
+            const mark = position === 1 ? '▶️' : position === 2 ? '⏭️' : '▫️';
+            return `${mark} ${position}. **${track.title.slice(0, 80)}** (\`${track.duration}\`)`;
+        });
+
+        const mix = queue.currentTrack.playlist?.title;
         return message.reply(
-            `**Now Playing:** ${queue.currentTrack.title.slice(0, 100)}\n\n` +
-            (upcoming ? `**Up Next:**\n${upcoming}` : '*No more tracks in queue.*')
+            (mix ? `**Current Mix:** ${mix.slice(0, 100)}\n` : '') +
+            `${lines.join('\n')}\n\n` +
+            `Page ${page}/${pages} · ${tracks.length} tracks · \`${PREFIX}remove <number>\``
         );
+    },
+
+    remove(message, args) {
+        const queue = player.nodes.get(message.guild.id);
+        if (!queue?.currentTrack) return message.reply('The queue is empty.');
+        if (message.member.voice.channelId !== queue.channel?.id) {
+            return message.reply('Join the same voice channel as the bot.');
+        }
+
+        const position = Number(args[0]);
+        const total = queue.tracks.size + 1;
+        if (position === 1) return message.reply(`▶️ That one is currently playing. Use \`${PREFIX}skip\`.`);
+        if (!Number.isInteger(position) || position < 2 || position > total) {
+            return message.reply(`Enter a number from \`${PREFIX}queue\` (between 2 and ${total}).`);
+        }
+
+        // Position 2 in the list corresponds to index 0 in the queue
+        const removed = queue.removeTrack(position - 2);
+        if (!removed) return message.reply('Could not remove that track.');
+        return message.reply(`Removed #${position}: **${removed.title}**`);
     },
 
     stop(message) {
         const queue = player.nodes.get(message.guild.id);
-        if (!queue) return message.reply('Nothing is playing right now.');
+        if (!queue) return message.reply('Nothing is playing.');
         queue.delete();
-        return message.reply('Stopped playback and left the voice channel.');
+        return message.reply('⏹️ Music stopped.');
     },
 
     ping(message) {
@@ -131,14 +162,18 @@ const commands = {
 
         return message.reply(
             `**Diagnostics:**\n` +
-            `- **API Latency:** \`${client.ws.ping}ms\`\n` +
-            `- **Voice Ping:** \`${typeof voicePing === 'number' && voicePing >= 0 ? `${voicePing}ms` : 'disconnected'}\`\n` +
-            `- **Node Event Loop Lag (p99):** \`${lag}ms\``
+            `• API Latency: \`${client.ws.ping}ms\`\n` +
+            `• Voice Ping: \`${typeof voicePing === 'number' && voicePing >= 0 ? `${voicePing}ms` : 'disconnected'}\`\n` +
+            `• Node Event Loop Lag (p99): \`${lag}ms\``
         );
     },
 };
 
-const aliases = { p: 'play', s: 'skip', q: 'queue' };
+const aliases = {
+    p: 'play', s: 'skip',
+    q: 'queue', list: 'queue', mix: 'queue',
+    rm: 'remove',
+};
 
 client.on('messageCreate', async (message) => {
     if (message.author.bot || !message.guild || !message.content.startsWith(PREFIX)) return;
@@ -156,7 +191,7 @@ client.on('messageCreate', async (message) => {
 });
 
 client.once('clientReady', () => {
-    console.log(`Bot is online as ${client.user.tag}`);
+    console.log(`Bot connected as ${client.user.tag}`);
 });
 
 async function main() {
