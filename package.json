@@ -19,6 +19,7 @@
   },
   "homepage": "https://github.com/luisP-max/bot_discord#readme",
   "dependencies": {
+    "@discordjs/opus": "^0.11.0",
     "@discordjs/voice": "^0.19.2",
     "bgutils-js": "^4.0.3",
     "discord-player": "^7.2.0",
@@ -26,7 +27,6 @@
     "discord.js": "^14.28.1",
     "dotenv": "^18.0.10",
     "googlevideo": "^5.2.0",
-    "opusscript": "^0.0.8",
     "simple-ytdl-core": "^1.2.4",
     "youtubei.js": "^18.3.0"
   }
