@@ -64,6 +64,26 @@ if (process.env.DEBUG_PLAYER) {
 }
 
 const commands = {
+    help(message) {
+        const help = [
+            ['play <name or URL>', 'p', 'Plays a song, playlist, or mix'],
+            ['pause', null, 'Pauses or resumes the music'],
+            ['skip', 's', 'Skips the current track'],
+            ['queue [page]', 'list, q, mix', 'Displays the current and upcoming tracks'],
+            ['remove <number>', 'rm', 'Removes a track from the queue'],
+            ['stop', null, 'Stops the music and disconnects the bot'],
+            ['ping', null, 'Displays connection diagnostics'],
+            ['help', 'h', 'Displays this list'],
+        ];
+
+        return message.reply(
+            '**Bot commands:**\n' +
+            help.map(([usage, alias, text]) =>
+                `• \`${PREFIX}${usage}\`${alias ? ` (${alias})` : ''}: ${text}`
+            ).join('\n')
+        );
+    },
+
     async play(message, args) {
         const channel = message.member.voice.channel;
         if (!channel) return message.reply('Join a voice channel first.');
@@ -116,7 +136,7 @@ const commands = {
 
         const lines = tracks.slice(start, start + PAGE_SIZE).map((track, i) => {
             const position = start + i + 1;
-            const mark = position === 1 ? '▶️' : position === 2 ? '⏭️' : '▫️';
+            const mark = position === 1 ? '>' : position === 2 ? '>>' : '-';
             return `${mark} ${position}. **${track.title.slice(0, 80)}** (\`${track.duration}\`)`;
         });
 
@@ -137,12 +157,11 @@ const commands = {
 
         const position = Number(args[0]);
         const total = queue.tracks.size + 1;
-        if (position === 1) return message.reply(`▶️ That one is currently playing. Use \`${PREFIX}skip\`.`);
+        if (position === 1) return message.reply(`That one is currently playing. Use \`${PREFIX}skip\`.`);
         if (!Number.isInteger(position) || position < 2 || position > total) {
             return message.reply(`Enter a number from \`${PREFIX}queue\` (between 2 and ${total}).`);
         }
 
-        // Position 2 in the list corresponds to index 0 in the queue
         const removed = queue.removeTrack(position - 2);
         if (!removed) return message.reply('Could not remove that track.');
         return message.reply(`Removed #${position}: **${removed.title}**`);
@@ -152,7 +171,7 @@ const commands = {
         const queue = player.nodes.get(message.guild.id);
         if (!queue) return message.reply('Nothing is playing.');
         queue.delete();
-        return message.reply('⏹️ Music stopped.');
+        return message.reply('Music stopped.');
     },
 
     ping(message) {
@@ -173,6 +192,7 @@ const aliases = {
     p: 'play', s: 'skip',
     q: 'queue', list: 'queue', mix: 'queue',
     rm: 'remove',
+    h: 'help',
 };
 
 client.on('messageCreate', async (message) => {
