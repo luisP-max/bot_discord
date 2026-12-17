@@ -32,31 +32,31 @@ const AUDIO_OPTIONS = {
 };
 
 function notify(queue, text) {
-    queue.metadata.channel.send(text).catch((error) => console.error(`[Mensaje]: ${error.message}`));
+    queue.metadata.channel.send(text).catch((error) => console.error(`[Message Error]: ${error.message}`));
 }
 
 player.events.on('playerStart', (queue, track) => {
-    notify(queue, `🎶 Sonando ahora: **${track.title}** (\`${track.duration}\`)`);
+    notify(queue, `Now playing: **${track.title}** (\`${track.duration}\`)`);
 });
 
 player.events.on('audioTrackAdd', (queue, track) => {
-    if (queue.isPlaying()) notify(queue, ` Añadida a la cola: **${track.title}**`);
+    if (queue.isPlaying()) notify(queue, `Added to queue: **${track.title}**`);
 });
 
 player.events.on('audioTracksAdd', (queue, tracks) => {
-    notify(queue, ` Playlist/mix añadida: **${tracks.length} canciones**.`);
+    notify(queue, `Added playlist/mix: **${tracks.length} tracks**.`);
 });
 
 player.events.on('playerError', (queue, error) => {
     console.error('[Player Error]:', error);
-    notify(queue, ' Hubo un error al reproducir esta canción.');
+    notify(queue, 'An error occurred while playing this track.');
 });
 
 player.events.on('error', (queue, error) => {
     console.error('[Queue Error]:', error);
 });
 
-// Pon DEBUG_PLAYER=1 en tu .env para ver qué ocurre por dentro
+// Set DEBUG_PLAYER=1 in your .env file to inspect internal player logs
 if (process.env.DEBUG_PLAYER) {
     player.on('debug', (msg) => console.log(`[Player] ${msg}`));
     player.events.on('debug', (queue, msg) => console.log(`[Queue] ${msg}`));
@@ -65,10 +65,10 @@ if (process.env.DEBUG_PLAYER) {
 const commands = {
     async play(message, args) {
         const channel = message.member.voice.channel;
-        if (!channel) return message.reply(' Primero entra a un canal de voz.');
+        if (!channel) return message.reply('You must join a voice channel first.');
 
         const query = args.join(' ');
-        if (!query) return message.reply(' Escribe el nombre de una canción o una URL de YouTube.');
+        if (!query) return message.reply('Please provide a song name or a YouTube URL.');
 
         try {
             await player.play(channel, query, {
@@ -85,43 +85,43 @@ const commands = {
             });
         } catch (error) {
             console.error(error);
-            return message.reply(` No pude reproducir eso: ${error.message}`);
+            return message.reply(`Could not play that track: ${error.message}`);
         }
     },
 
     skip(message) {
         const queue = player.nodes.get(message.guild.id);
-        if (!queue?.isPlaying()) return message.reply(' No hay música sonando.');
+        if (!queue?.isPlaying()) return message.reply('There is no music currently playing.');
         queue.node.skip();
-        return message.reply(' Canción saltada.');
+        return message.reply('Skipped current track.');
     },
 
     pause(message) {
         const queue = player.nodes.get(message.guild.id);
-        if (!queue?.isPlaying()) return message.reply(' No hay música sonando.');
+        if (!queue?.isPlaying()) return message.reply('There is no music currently playing.');
         const paused = queue.node.isPaused();
         queue.node.setPaused(!paused);
-        return message.reply(paused ? ' Reanudado.' : ' En pausa.');
+        return message.reply(paused ? 'Resumed playback.' : 'Paused playback.');
     },
 
     queue(message) {
         const queue = player.nodes.get(message.guild.id);
-        if (!queue?.currentTrack) return message.reply(' La cola está vacía.');
+        if (!queue?.currentTrack) return message.reply('The queue is currently empty.');
         const upcoming = queue.tracks.toArray().slice(0, 10)
             .map((track, i) => `${i + 1}. **${track.title.slice(0, 100)}** (\`${track.duration}\`)`)
             .join('\n');
 
         return message.reply(
-            `🎵 **Sonando:** ${queue.currentTrack.title}\n\n` +
-            (upcoming ? `**A continuación:**\n${upcoming}` : '*No hay más canciones en la cola.*')
+            `**Now Playing:** ${queue.currentTrack.title.slice(0, 100)}\n\n` +
+            (upcoming ? `**Up Next:**\n${upcoming}` : '*No more tracks in queue.*')
         );
     },
 
     stop(message) {
         const queue = player.nodes.get(message.guild.id);
-        if (!queue) return message.reply(' No hay nada sonando.');
+        if (!queue) return message.reply('Nothing is playing right now.');
         queue.delete();
-        return message.reply(' Música detenida.');
+        return message.reply('Stopped playback and left the voice channel.');
     },
 
     ping(message) {
@@ -130,10 +130,10 @@ const commands = {
         loopDelay.reset();
 
         return message.reply(
-            ` **Diagnóstico:**\n` +
-            `• Latencia API: \`${client.ws.ping}ms\`\n` +
-            `• Ping de voz: \`${typeof voicePing === 'number' && voicePing >= 0 ? `${voicePing}ms` : 'sin conexión'}\`\n` +
-            `• Retraso de Node (p99): \`${lag}ms\``
+            `**Diagnostics:**\n` +
+            `- **API Latency:** \`${client.ws.ping}ms\`\n` +
+            `- **Voice Ping:** \`${typeof voicePing === 'number' && voicePing >= 0 ? `${voicePing}ms` : 'disconnected'}\`\n` +
+            `- **Node Event Loop Lag (p99):** \`${lag}ms\``
         );
     },
 };
@@ -151,12 +151,12 @@ client.on('messageCreate', async (message) => {
     try {
         await commands[command](message, args);
     } catch (error) {
-        console.error(`[Comando ${command}]:`, error);
+        console.error(`[Command ${command}]:`, error);
     }
 });
 
 client.once('clientReady', () => {
-    console.log(` Bot conectado como ${client.user.tag}`);
+    console.log(`Bot is online as ${client.user.tag}`);
 });
 
 async function main() {
@@ -165,6 +165,6 @@ async function main() {
 }
 
 main().catch((error) => {
-    console.error('No se pudo iniciar el bot:', error);
+    console.error('Failed to start bot:', error);
     process.exit(1);
 });
